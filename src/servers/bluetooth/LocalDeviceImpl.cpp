@@ -133,6 +133,7 @@ LocalDeviceImpl::SaveRemoteDevices()
 			sizeof(rd->classOfDevice));
 		device.AddData("link key", B_ANY_TYPE, &link_key, sizeof(linkkey_t));
 		device.AddUInt8("link type", rd->link_type);
+		SaveRemoteAddressType(device, rd->address_type);
 
 		devices.AddMessage("remote", &device);
 	}
@@ -193,6 +194,7 @@ LocalDeviceImpl::LoadRemoteDevices()
 			memcpy(&rd->link_key, data, sizeof(linkkey_t));
 		}
 		device.FindUInt8("link type", &rd->link_type);
+		rd->address_type = LoadRemoteAddressType(device);
 		rd->conn_state = RemoteDevice::DISCONNECTED;
 
 		fRemoteDevicesList.AddItem(rd);
@@ -2139,8 +2141,9 @@ bool
 LocalDeviceImpl::_CanReconnect(ServerRemoteDevice* rd)
 {
 	linkkey_t nullKey = LinkKeyUtils::NullKey();
-	return rd->conn_state == RemoteDevice::DISCONNECTED
-		&& !LinkKeyUtils::Compare(&rd->link_key, &nullKey);
+	return CanClassicReconnect(rd->address_type,
+		rd->conn_state == RemoteDevice::DISCONNECTED,
+		!LinkKeyUtils::Compare(&rd->link_key, &nullKey));
 }
 
 

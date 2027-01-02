@@ -113,17 +113,41 @@ DiscoveryListener::MessageReceived(BMessage* message)
 
 				message->FindString("friendly_name", i, &friendlyName);
 
+				// The server attaches the LE address type ("address_type",
+				// 0 public, 1 random) to the devices its LE scan found;
+				// a classic inquiry result carries none.
+				uint8 addressType;
+				if (message->FindUInt8("address_type", i, &addressType)
+						!= B_OK) {
+					addressType = RemoteDevice::kNoAddressType;
+				}
+
 				// Skip duplicated replies
 				bool duplicatedFound = false;
 				for (int32 index = 0; index < fRemoteDevicesList.CountItems(); index++) {
 					RemoteDevice* existingDevice = fRemoteDevicesList.ItemAt(index);
 					bdaddr_t b1 = existingDevice->GetBluetoothAddress();
 					if (bdaddrUtils::Compare(*bdaddr, b1)) {
-						// update these values
-						existingDevice->fPageRepetitionMode = pageRepetitionMode;
-						existingDevice->fScanPeriodMode = scanPeriodMode;
-						existingDevice->fScanMode = scanMode;
-						existingDevice->fClockOffset = clockOffset;
+						// Classic wins on a dual-mode device seen on both
+						// transports; do not overwrite classic paging fields
+						// with an LE advertising report.
+						if (addressType == RemoteDevice::kNoAddressType) {
+							if (existingDevice->fAddressType
+									!= RemoteDevice::kNoAddressType) {
+								existingDevice->fDeviceClass.SetRecord(
+									(uint8*)devClass);
+							}
+							existingDevice->fAddressType
+								= RemoteDevice::kNoAddressType;
+							existingDevice->fPageRepetitionMode
+								= pageRepetitionMode;
+							existingDevice->fScanPeriodMode = scanPeriodMode;
+							existingDevice->fScanMode = scanMode;
+							existingDevice->fClockOffset = clockOffset;
+						} else if (existingDevice->fAddressType
+								!= RemoteDevice::kNoAddressType) {
+							existingDevice->fAddressType = addressType;
+						}
 						existingDevice->fRSSI = rssi;
 						if (!existingDevice->fFriendlyNameIsComplete && !friendlyName.IsEmpty()) {
 							existingDevice->fFriendlyNameIsComplete = friendlyNameIsComplete;
@@ -144,6 +168,7 @@ DiscoveryListener::MessageReceived(BMessage* message)
 					rd->fScanMode = scanMode;
 					rd->fClockOffset = clockOffset;
 					rd->fRSSI = rssi;
+					rd->fAddressType = addressType;
 					rd->fFriendlyNameIsComplete = friendlyNameIsComplete;
 					rd->fFriendlyName = friendlyName;
 					DeviceDiscovered(rd, rd->GetDeviceClass());

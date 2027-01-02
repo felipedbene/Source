@@ -64,3 +64,10 @@ if [ -f "$here/hid_encryption_test.cpp" ]; then
 		"$le/LEAttributeClient.cpp"
 	"$work/hid_encryption_test"
 fi
+
+if [ -f "$here/address_type_test.cpp" ]; then
+	$cxx -std=c++17 $flags -I"$here/stub" -I"$top/src/servers/bluetooth" \
+		-include "$here/stub/SupportDefs.h" \
+		-o "$work/address_type_test" "$here/address_type_test.cpp"
+	"$work/address_type_test"
+fi

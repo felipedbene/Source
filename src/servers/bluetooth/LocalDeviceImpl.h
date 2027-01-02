@@ -19,6 +19,7 @@
 #include "HCIDelegate.h"
 #include "HCIControllerAccessor.h"
 #include "HCITransportAccessor.h"
+#include "RemoteDeviceAddressType.h"
 
 
 // the IO capability of a device that has not told it yet
@@ -36,6 +37,7 @@ struct ServerRemoteDevice
 							link_type(0),
 							encryption_enabled(0),
 							handle(kInvalidHandle),
+							address_type(kNoAddressType),
 							conn_state(RemoteDevice::DISCONNECTED),
 							outgoing(false),
 							services_running(0),
@@ -57,6 +59,10 @@ struct ServerRemoteDevice
 	uint8				encryption_enabled;
 
 	uint16				handle;
+	uint8				address_type;
+		// of an LE peer: 0 public, 1 (static) random; kNoAddressType
+		// for classic devices, including dual-mode devices found over
+		// classic
 	RemoteDevice::ConnectionState			conn_state;
 	BMessage			services;
 	bool				outgoing;

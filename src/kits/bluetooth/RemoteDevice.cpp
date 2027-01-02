@@ -70,6 +70,11 @@ RemoteDevice::GetRemoteDevices(LocalDevice* localDevice)
 		device.FindUInt16("clock_offset", &rd->fClockOffset);
 		device.FindUInt8("pscan_rep_mode", &rd->fPageRepetitionMode);
 
+		// An LE device carries its address type; a classic one has none.
+		uint8 addressType;
+		if (device.FindUInt8("address_type", &addressType) == B_OK)
+			rd->fAddressType = addressType;
+
 		rdList.AddItem(rd);
 	}
 
@@ -95,6 +100,11 @@ RemoteDevice::ParseRemoteDevice(LocalDevice* localDevice, BMessage* message)
 		rd->fFriendlyNameIsComplete = true;
 	}
 
+	// An LE device carries its address type; a classic one has none.
+	uint8 addressType;
+	if (message->FindUInt8("address_type", &addressType) == B_OK)
+		rd->fAddressType = addressType;
+
 	rd->fDiscovererLocalDevice = localDevice != NULL
 		? localDevice : LocalDevice::GetLocalDevice();
 
@@ -117,6 +127,11 @@ RemoteDevice::GetFriendlyName(bool alwaysAsk)
 	// without a name, the address is better than an error
 	BString fallback = fFriendlyName.IsEmpty()
 		? bdaddrUtils::ToString(fBdaddr) : fFriendlyName;
+
+	// Classic Remote Name Request pages over BR/EDR; never send it for an LE
+	// device.
+	if (fAddressType != kNoAddressType)
+		return fallback;
 
 	if (fDiscovererLocalDevice == NULL || fMessenger == NULL)
 		return fallback;
@@ -370,7 +385,8 @@ RemoteDevice::RemoteDevice(const bdaddr_t address, uint8 record[3])
 	fDiscovererLocalDevice(NULL),
 	fPageRepetitionMode(1),
 	fScanMode(0),
-	fClockOffset(0)
+	fClockOffset(0),
+	fAddressType(kNoAddressType)
 {
 	CALLED();
 	fBdaddr = address;
@@ -385,7 +401,8 @@ RemoteDevice::RemoteDevice(const BString& address)
 	fDiscovererLocalDevice(NULL),
 	fPageRepetitionMode(1),
 	fScanMode(0),
-	fClockOffset(0)
+	fClockOffset(0),
+	fAddressType(kNoAddressType)
 {
 	CALLED();
 	fBdaddr = bdaddrUtils::FromString((const char*)address.String());
